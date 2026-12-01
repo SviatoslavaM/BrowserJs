@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Лабораторна «Скіни» — алгоритм дій</title>
+    <style>
+      :root {
+        --bg: #eef0f8;
+        --surface: #fff;
+        --text: #14151f;
+        --muted: #5b5f78;
+        --line: #d9dcec;
+        --accent: #3d3df5;
+        --done: #12a37f;
+        --done-bg: #e3f7f0;
+        --code-bg: #14151f;
+        --code-text: #e8e8ff;
+        --tile: #d9dcec;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0e0f18;
+          --surface: #171926;
+          --text: #ececf8;
+          --muted: #9a9eb8;
+          --line: #2a2d42;
+          --accent: #8c8cff;
+          --done: #2ee0b0;
+          --done-bg: #12302a;
+          --code-bg: #0a0b12;
+          --tile: #2a2d42;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0e0f18;
+        --surface: #171926;
+        --text: #ececf8;
+        --muted: #9a9eb8;
+        --line: #2a2d42;
+        --accent: #8c8cff;
+        --done: #2ee0b0;
+        --done-bg: #12302a;
+        --code-bg: #0a0b12;
+        --tile: #2a2d42;
+      }
+      html {
+        scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 90px);
+        height: 100%;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: inherit;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          1rem/1.6 "Segoe UI Variable Text",
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        min-height: 100%;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0 0 auto;
+        height: env(safe-area-inset-top, 0px);
+        background: var(--surface);
+        z-index: 10;
+      }
+      .bar {
+        position: sticky;
+        top: env(safe-area-inset-top, 0px);
+        z-index: 9;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        padding: 0.7rem 1rem;
+      }
+      .bar > div {
+        max-width: 760px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 3px;
+        flex: 1;
+      }
+      .tiles i {
+        height: 14px;
+        border-radius: 4px;
+        background: var(--tile);
+        transition: background 0.5s;
+      }
+      .tiles i.on {
+        background: var(--done);
+      }
+      #pct {
+        font-weight: 700;
+        min-width: 5.5ch;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      header,
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 0 1rem;
+      }
+      header {
+        padding-top: 2rem;
+      }
+      h1 {
+        font-size: clamp(1.7rem, 6vw, 2.6rem);
+        line-height: 1.15;
+        margin: 0 0 0.6rem;
+        letter-spacing: -0.02em;
+      }
+      .lead {
+        color: var(--muted);
+        margin: 0 0 1rem;
+        max-width: 60ch;
+      }
+      .rules {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0;
+        margin: 0 0 1.5rem;
+        list-style: none;
+      }
+      .rules li {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0.25rem 0.8rem;
+        font-size: 0.9rem;
+      }
+      details.sec {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        margin: 0 0 1rem;
+        overflow: hidden;
+      }
+      summary {
+        cursor: pointer;
+        padding: 1rem 1.1rem;
+        font-weight: 700;
+        font-size: 1.1rem;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary small {
+        font-weight: 400;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      summary:focus-visible,
+      button:focus-visible,
+      input:focus-visible + span {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .steps {
+        counter-reset: s;
+        padding: 0 1.1rem 1.1rem;
+      }
+      .step {
+        counter-increment: s;
+        display: grid;
+        grid-template-columns: 2.4rem 1fr auto;
+        gap: 0.8rem;
+        padding: 0.9rem 0;
+        border-top: 1px solid var(--line);
+      }
+      .step::before {
+        content: counter(s);
+        width: 2.4rem;
+        height: 2.4rem;
+        border-radius: 10px;
+        background: var(--bg);
+        border: 2px solid var(--line);
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        transition:
+          background 0.4s,
+          border-color 0.4s,
+          color 0.4s;
+      }
+      .step.done::before {
+        background: var(--done-bg);
+        border-color: var(--done);
+        color: var(--done);
+      }
+      .step h3 {
+        margin: 0.1rem 0 0.25rem;
+        font-size: 1.02rem;
+      }
+      .step p {
+        margin: 0 0 0.4rem;
+      }
+      .chk {
+        position: relative;
+        display: block;
+        width: 2rem;
+        height: 2rem;
+      }
+      .chk input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        margin: 0;
+        cursor: pointer;
+      }
+      .chk span {
+        position: absolute;
+        inset: 0;
+        border: 2px solid var(--line);
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: transparent;
+        transition: all 0.3s;
+      }
+      .chk input:checked + span {
+        background: var(--done);
+        border-color: var(--done);
+        color: var(--bg);
+      }
+      code {
+        font:
+          0.88em ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        background: var(--bg);
+        padding: 0.1em 0.35em;
+        border-radius: 5px;
+      }
+      .cw {
+        position: relative;
+        max-width: 100%;
+      }
+      pre.code {
+        margin: 0.4rem 0;
+        padding: 0.9rem 1rem;
+        background: var(--code-bg);
+        color: var(--code-text);
+        border-radius: 10px;
+        overflow-x: auto;
+        font:
+          0.84rem/1.55 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      pre.code.ok {
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      .cp {
+        margin: 0.2rem 0 0.6rem;
+        padding: 0.45rem 0.9rem;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: var(--bg);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .note {
+        background: var(--bg);
+        border-left: 4px solid var(--accent);
+        padding: 0.5rem 0.8rem;
+        border-radius: 0 8px 8px 0;
+        font-size: 0.95rem;
+        margin: 0.4rem 0;
+      }
+      .q {
+        padding: 0 1.1rem 1.1rem 2.4rem;
+        margin: 0;
+      }
+      footer {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 1rem 1rem 3rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      @media (max-width: 520px) {
+        .step {
+          grid-template-columns: 2rem 1fr;
+        }
+        .step::before {
+          width: 2rem;
+          height: 2rem;
+        }
+        .chk {
+          grid-column: 2;
+          width: auto;
+          height: auto;
+        }
+        .chk input {
+          position: static;
+          width: 1.4rem;
+          height: 1.4rem;
+        }
+        .chk span {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <div>
+        <div class="tiles" id="tiles"></div>
+        <span id="pct">0 / 0</span>
+      </div>
+    </div>
+    <header>
+      <h1>Лабораторна «Скіни»: алгоритм дій</h1>
+      <p class="lead">
+        Рухайтесь зверху вниз. Виконали крок — відмітьте його. Дванадцять плиток
+        угорі заповнюються разом із вашим прогресом.
+      </p>
+      <ul class="rules">
+        <li>Без функцій</li>
+        <li>Без @keyframes</li>
+        <li>HTML і JS — руками</li>
+        <li>CSS — копіюємо</li>
+        <li>Консоль F12 відкрита</li>
+      </ul>
+      <div class="note">
+        <b>Правило змінних.</b> Кожен пошук елементів записуємо у змінну. У
+        консоль виводимо назву змінної, а не сам метод:
+        <code>console.log(cards)</code>, а не
+        <code>console.log(document.querySelectorAll('.card'))</code>.
+      </div>
+    </header>
+    <main id="root"></main>
+    <footer>
+      Відмітки зберігаються в цьому браузері. Рішення — у вчителя.
+    </footer>
+    <script>
+      const CSS = `body { margin:0; min-height:100vh; display:grid; place-items:center; background:#f4f4f6; color:#1c1c24; font-family:system-ui,sans-serif; transition:background .6s,color .6s; }
+.board { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; width:min(92vw,720px); padding:20px; }
+.card { aspect-ratio:1; border-radius:18px; background:#ffffff; color:#1c1c24; display:flex; flex-direction:column; align-items:center; justify-content:center; transition:background .6s,color .6s,box-shadow .6s,transform .6s; }
+.num { font-size:2rem; font-weight:700; color:#6c5ce7; transition:color .6s; }
+.label { margin:4px 0 0; font-size:.8rem; opacity:.7; }
+
+/* СКІНИ СТОРІНКИ: клас на body */
+body.neon { background:#0b0b14; color:#e8e8ff; }
+.neon .card { background:#14142a; color:#e8e8ff; box-shadow:0 0 18px #00f5d466; }
+.neon .num { color:#00f5d4; }
+body.sand { background:#f3e9dc; color:#3b2f2f; }
+.sand .card { background:#fffaf2; color:#3b2f2f; }
+.sand .num { color:#c8553d; }
+body.mint { background:#e6f4ef; color:#16352d; }
+.mint .card { background:#ffffff; color:#16352d; }
+.mint .num { color:#2a9d8f; }
+
+/* СКІНИ КАРТОК: клас на картці. Мають стояти НИЖЧЕ */
+.card.neon { background:#14142a; color:#e8e8ff; box-shadow:0 0 18px #00f5d466; }
+.card.neon .num { color:#00f5d4; }
+.card.sand { background:#fffaf2; color:#3b2f2f; }
+.card.sand .num { color:#c8553d; }
+.card.mint { background:#ffffff; color:#16352d; }
+.card.mint .num { color:#2a9d8f; }
+
+@media (max-width:560px) { .board { grid-template-columns:repeat(3,1fr); } }`;
+      const TREE = `body
+ ├─ main.board
+ │   ├─ div.card          (таких 12)
+ │   │   ├─ span.num      текст: ?
+ │   │   └─ p.label       текст: картка
+ │   └─ ще 11 таких div.card
+ └─ script                src: JS/script.js`;
+      const D = [
+        {
+          t: "Підготовка",
+          s: "Зберіть сторінку з 12 карток",
+          steps: [
+            [
+              "Папка і файли",
+              `Створіть папку <code>Скіни</code>. Усередині: файл <code>index.html</code>, папка <code>CSS</code> з файлом <code>style.css</code> і папка <code>JS</code> з файлом <code>script.js</code>.`,
+            ],
+            [
+              "Каркас сторінки",
+              `В <code>index.html</code> напишіть стандартний каркас: <code>&lt;!DOCTYPE html&gt;</code>, <code>html</code> з <code>lang="uk"</code>, у <code>head</code> — <code>meta charset</code>, <code>title</code> «Скіни» і <code>link</code> на <code>CSS/style.css</code>.`,
+            ],
+            [
+              "Підключення скрипта",
+              `Останнім рядком у <code>body</code> підключіть <code>JS/script.js</code> тегом <code>script</code> з атрибутом <code>src</code>. Він має стояти <b>після</b> усіх карток, інакше JavaScript їх не знайде.`,
+            ],
+            [
+              "Дошка",
+              `У <code>body</code>, вище за <code>script</code>, створіть <code>main</code> з класом <code>board</code>.`,
+            ],
+            [
+              "Одна картка",
+              `Усередині <code>main</code>: <code>div</code> з класом <code>card</code>; у ньому <code>span</code> з класом <code>num</code> і текстом <code>?</code>, а під ним <code>p</code> з класом <code>label</code> і текстом <code>картка</code>.`,
+              null,
+              0,
+              "Відкрийте сторінку: має бути «?» і слово «картка». Без оформлення — це нормально.",
+            ],
+            [
+              "Розмноження",
+              `Скопіюйте всю картку від відкриваючого <code>div</code> до закриваючого і вставте всередину <code>main</code> ще 11 разів. Разом — рівно 12. Має вийти така схема:`,
+              TREE,
+            ],
+            [
+              "CSS — копіюємо",
+              `Скопіюйте код у <code>CSS/style.css</code> цілком. Нічого вигадувати не потрібно.`,
+              CSS,
+              1,
+            ],
+            [
+              "Перевірка перед стартом",
+              `Має бути сітка 4 × 3 білих карток. У <code>script.js</code> запишіть пошук усіх карток у змінну <code>cards</code> і виведіть у консоль її довжину. Результат — <b>12</b>.`,
+              `const cards = document.querySelectorAll('.card');\nconsole.log(cards.length);`,
+              0,
+              "Не так? Перевірте кількість <code>div.card</code>, шлях у <code>link</code>, порядок <code>script</code> і <code>main</code>, назву класу <code>card</code>.",
+            ],
+          ],
+        },
+        {
+          t: "Дослідження 1. Один чи багато?",
+          s: "Гіпотеза: що поверне querySelector, а що querySelectorAll?",
+          steps: [
+            [
+              "Запишіть здогад",
+              `Що поверне <code>querySelector('.card')</code>, а що <code>querySelectorAll('.card')</code>? Запишіть до запуску.`,
+            ],
+            [
+              "Змінні й консоль",
+              `Кожен пошук запишіть у змінну, а в консоль виводьте <b>назву змінної</b>, а не сам метод. Змінна <code>cards</code> (через <code>querySelectorAll</code>) уже є. Додайте <code>first</code> (через <code>querySelector</code>) і виведіть обидві:`,
+              `const first = document.querySelector('.card');\nconsole.log(first);\nconsole.log(cards);\nconsole.log(cards.length);`,
+            ],
+            [
+              "Текст картки",
+              `Виконайте <code>first.textContent = 'Привіт';</code>. Що сталося зі <code>span</code> і <code>p</code>? Чому?`,
+            ],
+            [
+              "Пошук усередині",
+              `Знайдіть число всередині картки, збережіть його у змінну <code>num</code> і змініть її текст. Порівняйте з попереднім кроком:`,
+              `const num = first.querySelector('.num');\nnum.textContent = 'A';\nconsole.log(num);`,
+            ],
+            [
+              "Нумерація циклом",
+              `Циклом <code>for</code> по <code>cards</code> запишіть у кожен <code>.num</code> числа 1–12. У циклі спершу збережіть елемент у змінну (<code>let num = cards[i].querySelector('.num');</code>), потім змінюйте <code>num.textContent</code>. Індекс <code>i</code> починається з 0 — як отримати 1?`,
+              null,
+              0,
+              "Висновок у 2 реченнях: чим відрізняються два методи і що <code>textContent</code> робить з вмістом.",
+            ],
+          ],
+        },
+        {
+          t: "Дослідження 2. Скін одним рядком",
+          s: "Гіпотеза: що буде, якщо додати до body клас, якого немає в CSS?",
+          steps: [
+            ["Запишіть здогад", `Що станеться з класом, якого немає в CSS?`],
+            [
+              "Додайте код",
+              `Надрукуйте у <code>script.js</code>:`,
+              `const body = document.body;\nlet skin = prompt('Скін: neon, sand чи mint?');\nbody.classList.add(skin);\nconsole.log(body.classList);`,
+            ],
+            [
+              "Запустіть чотири рази",
+              `Введіть <code>neon</code>, <code>sand</code>, <code>mint</code>, потім <code>abc</code>. Запишіть спостереження.`,
+            ],
+            [
+              "Два класи підряд",
+              `Додайте <code>add('sand')</code> і <code>add('mint')</code>. Хто виграв і чому? Підказка: порядок у CSS.`,
+            ],
+            [
+              "remove, toggle, contains",
+              `Спробуйте <code>classList.remove('mint')</code>, двічі <code>toggle('neon')</code>, а також <code>if (body.classList.contains('neon')) {…}</code>.`,
+            ],
+            [
+              "classList чи className",
+              `Чим <code>classList.add</code> кращий за <code>body.className = skin</code>, коли на <code>body</code> уже є клас?`,
+            ],
+          ],
+        },
+        {
+          t: "Дослідження 3. Мозаїка скінів",
+          s: "Кожна картка — свій скін по колу: neon, sand, mint, neon…",
+          steps: [
+            [
+              "Назва скіна",
+              `У циклі по <code>cards</code> обчисліть назву скіна через <code>i % 3</code> і тернарний оператор (ланцюжок із двох <code>?:</code>).`,
+            ],
+            [
+              "Застосуйте",
+              `Збережіть <code>.label</code> картки у змінну (<code>let label = cards[i].querySelector('.label');</code>), додайте скін через <code>classList.add</code>, а назву запишіть у <code>label.textContent</code>.`,
+            ],
+            [
+              "Досліджуйте",
+              `Замініть <code>% 3</code> на <code>% 2</code>, потім на <code>% 4</code>. Що змінюється? Чому картки й <code>body</code> можуть мати різні скіни одночасно?`,
+            ],
+          ],
+        },
+        {
+          t: "Дослідження 4. Хвиля",
+          s: "Гіпотеза: різні затримки — скіни з’являються хвилею",
+          steps: [
+            [
+              "Крок A: затримки",
+              `ПЕРЕД циклом мозаїки додайте цикл, що задає кожній картці затримку анімації:`,
+              `cards[i].style.transitionDelay = i * 80 + 'ms';`,
+              0,
+              "Хвилю видно? Запишіть і спробуйте пояснити.",
+            ],
+            [
+              "Крок B: один рядок",
+              `Між двома циклами вставте:`,
+              `body.offsetHeight;`,
+              0,
+              "Що змінилося? Коли браузер читає розмір, він рахує поточні стилі — з’являється стан «до» і «після», і <code>transition</code> має що анімувати.",
+            ],
+            [
+              "Крок C: формули",
+              `Перевірте затримки <code>i * 20</code>, <code>i * 200</code>, <code>(cards.length - i) * 80</code>, <code>(i % 4) * 150</code>, <code>(i % 4 + Math.floor(i / 4)) * 120</code>. Опишіть вигляд кожної хвилі.`,
+            ],
+          ],
+        },
+        {
+          t: "Дослідження 5. Веселка",
+          s: "Колір рахує код, а не готовий клас",
+          steps: [
+            [
+              "Колір за індексом",
+              `У циклі задайте:`,
+              `cards[i].style.backgroundColor = 'hsl(' + i * 30 + ', 70%, 60%)';`,
+            ],
+            [
+              "Чому 30?",
+              `Що буде при <code>i * 15</code> та <code>i * 40</code>? Зробіть так, щоб яскравість теж залежала від <code>i</code>.`,
+            ],
+            [
+              "Клас чи style?",
+              `Запустіть разом із мозаїкою. Хто виграв і чому?`,
+              null,
+              0,
+              "Сформулюйте правило одним реченням: коли <code>classList</code>, а коли <code>style</code>.",
+            ],
+          ],
+        },
+        {
+          t: "Виклик: свій скін і рівні",
+          s: "Для тих, хто завершив 1–5",
+          steps: [
+            [
+              "Четвертий скін",
+              `Придумайте <code>glass</code>: фон, колір тексту, колір числа, тінь. Допишіть у CSS у два місця (<code>.glass .card</code> і <code>.card.glass</code>) і додайте в мозаїку (<code>% 4</code>).`,
+            ],
+            [
+              "Клас active",
+              `Допишіть у CSS: <code>.active { transform: translateY(-8px) scale(1.05); }</code>`,
+            ],
+            [
+              "Рівні через prompt",
+              `Запитайте, скільки карток «підняти» (0–12). У циклі: якщо <code>i</code> менше за число — <code>add('active')</code>, інакше <code>remove('active')</code>.`,
+            ],
+            [
+              "Захист від помилок",
+              `Що буде при 100, -5, слові «три»? Запропонуйте, як це обробити.`,
+            ],
+          ],
+        },
+      ];
+      const root = document.getElementById("root"),
+        tiles = document.getElementById("tiles"),
+        pct = document.getElementById("pct");
+      for (let i = 0; i < 12; i++)
+        tiles.appendChild(document.createElement("i"));
+      let done = {};
+      const K = "skins-lab-v1";
+      try {
+        done = JSON.parse(localStorage.getItem(K) || "{}");
+      } catch (e) {
+        done = {};
+      }
+      let total = 0;
+      D.forEach((s) => (total += s.steps.length));
+      function upd() {
+        const n = Object.keys(done).filter((k) => done[k]).length;
+        pct.textContent = n + " / " + total;
+        const f = Math.round((n / total) * 12);
+        [...tiles.children].forEach((t, i) => t.classList.toggle("on", i < f));
+        try {
+          localStorage.setItem(K, JSON.stringify(done));
+        } catch (e) {}
+      }
+      D.forEach((sec, si) => {
+        const d = document.createElement("details");
+        d.className = "sec";
+        if (si === 0) d.open = true;
+        const sm = document.createElement("summary");
+        sm.innerHTML = sec.t + "<small>" + sec.s + "</small>";
+        d.appendChild(sm);
+        const box = document.createElement("div");
+        box.className = "steps";
+        sec.steps.forEach((st, i) => {
+          const id = si + "-" + i,
+            el = document.createElement("div");
+          el.className = "step" + (done[id] ? " done" : "");
+          const body = document.createElement("div");
+          body.innerHTML = "<h3>" + st[0] + "</h3><p>" + st[1] + "</p>";
+          if (st[2]) {
+            const w = document.createElement("div");
+            w.className = "cw";
+            const pre = document.createElement("pre");
+            pre.className = "code" + (st[3] ? " ok" : "");
+            const c = document.createElement("code");
+            c.textContent = st[2];
+            c.style.background = "none";
+            c.style.padding = "0";
+            pre.appendChild(c);
+            w.appendChild(pre);
+            if (st[3]) {
+              const b = document.createElement("button");
+              b.className = "cp";
+              b.textContent = "Скопіювати CSS";
+              b.onclick = async () => {
+                try {
+                  await navigator.clipboard.writeText(st[2]);
+                  b.textContent = "Скопійовано ✓";
+                } catch (e) {
+                  b.textContent = "Виділіть код і скопіюйте вручну";
+                }
+              };
+              w.appendChild(b);
+            }
+            body.appendChild(w);
+          }
+          if (st[4]) {
+            const n = document.createElement("div");
+            n.className = "note";
+            n.innerHTML = st[4];
+            body.appendChild(n);
+          }
+          const lb = document.createElement("label");
+          lb.className = "chk";
+          lb.innerHTML =
+            '<input type="checkbox" aria-label="Крок виконано"><span>✓</span>';
+          const inp = lb.firstChild;
+          inp.checked = !!done[id];
+          inp.onchange = () => {
+            done[id] = inp.checked;
+            el.classList.toggle("done", inp.checked);
+            upd();
+          };
+          el.appendChild(body);
+          el.appendChild(lb);
+          box.appendChild(el);
+        });
+        d.appendChild(box);
+        root.appendChild(d);
+      });
+      const f = document.createElement("details");
+      f.className = "sec";
+      f.innerHTML =
+        '<summary>Питання до захисту<small>Відповідайте усно</small></summary><ol class="q"><li>Чому <code>cards[0].textContent = …</code> стирає вкладені елементи?</li><li>Навіщо цикл, якщо можна написати 12 рядків? А якщо карток 100?</li><li>Чому хвиля не працювала без <code>body.offsetHeight</code>?</li><li>Чому клас у CSS програє <code>style</code>?</li><li>Як зробити, щоб скін обирався випадково? Підказка: <code>Math.random()</code>.</li></ol>';
+      root.appendChild(f);
+      upd();
+    </script>
+  </body>
+</html>
